@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Hodge Conjecture for Fermat varieties, beyond degree 65</title>
+<meta name="description" content="An interactive monograph on the Hodge Conjecture for Fermat varieties of degree 65 and above: Aoki's generators, tower collapse, even-sign quadric bundles, and four certified obstructions, checked in Lean 4.36.0.">
+<meta name="author" content="Sean Larkin">
+<meta name="theme-color" content="#F6F1E7">
+<meta property="og:type" content="article">
+<meta property="og:title" content="The Hodge Conjecture for Fermat varieties, beyond degree 65">
+<meta property="og:description" content="Aoki&rsquo;s generators, collapse of prime-power towers, even-sign quadric bundles and four certified obstructions, formalized in Lean 4.36.0.">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&amp;display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<link rel="stylesheet" href="./styles.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous"></script>
+<script defer src="./app.js"></script>
+</head>
+<body>
+<a class="skip" href="#problem">Skip to the text</a>
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-page" viewBox="0 0 24 24"><path d="M6 3.5h8.5L19 8v12.5H6zM14.5 3.5V8H19M9 12.5h7M9 16h7"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 5H5v14h14v-4M13 5h6v6M19 5l-9 9"/></symbol>
+  <symbol id="i-seal" viewBox="0 0 24 24"><path d="M12 3.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM12 6.5V10l2.4 1.8M8.4 15.6 7 21l5-2.2L17 21l-1.4-5.4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></symbol>
+</svg>
+
+<header class="bar">
+  <a class="mark" href="#top">Fermat beyond 65</a>
+  <nav aria-label="Plates">
+    <a href="#landscape">Landscape</a>
+    <a href="#torsion">Torsion</a>
+    <a href="#reciprocity">Reciprocity</a>
+    <a href="#obstructions">Obstructions</a>
+    <a href="#ledger">Certificates</a>
+    <a href="#verify">Verify</a>
+  </nav>
+  <button type="button" class="motion" id="motion" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg><span>Pause motion</span></button>
+</header>
+
+<main id="top">
+
+<section class="hero" aria-labelledby="title">
+  <canvas id="cv-fibration" tabindex="0" role="img" aria-label="A family of quadric surfaces standing over a ruled base plane. A vermilion curve on the plane marks where fibers become singular. Drag, or use the arrow keys, to orbit."></canvas>
+  <div class="hero-text">
+    <h1 id="title">The Hodge Conjecture for Fermat varieties, beyond degree 65</h1>
+    <p class="lede">Shioda and Aoki turned a question about algebraic cycles into arithmetic on a finite circle of residues. This monograph carries that arithmetic past degree 65. It determines which degrees follow from smaller ones, constructs infinite families of quadric bundles, and proves four obstructions for the degrees that remain open.</p>
+    <p class="actions">
+      <a class="act act-main" href="./paper.pdf"><svg class="i" aria-hidden="true"><use href="#i-page"/></svg>Read the paper (PDF)</a>
+      <a class="act" href="https://github.com/TheLarkInn/fermat-hodge-d-ge-65-frontier"><svg class="i" aria-hidden="true"><use href="#i-out"/></svg>Lean 4.36.0 certs and source</a>
+      <a class="act" href="#verify"><svg class="i" aria-hidden="true"><use href="#i-seal"/></svg>Verify the timestamp</a>
+    </p>
+  </div>
+  <div class="hero-ctl">
+    <label for="fiber">Slide the fiber across the discriminant</label>
+    <div class="scrub">
+      <input type="range" id="fiber" min="0" max="1000" value="120" step="1" aria-describedby="fiber-out">
+      <button type="button" class="notch" id="to-node">Δ = 0</button>
+    </div>
+    <output id="fiber-out" for="fiber"> </output>
+  </div>
+</section>
+<p class="caption hero-cap"><b>Plate I.</b> A quadric bundle, drawn as a string model. The fiber over the base point (<i>s</i>, <i>t</i>) is x² + y² − z² = Δ(<i>s</i>, <i>t</i>), with Δ = 0.55(s³ − 2.2<i>s</i> + 0.5) − t². This is a real three-dimensional stand-in for the bundles <span class="tx" data-tex="X_{rp}/(K \rtimes S_k) \dashrightarrow \mathbb{P}^r">X<sub>rp</sub>/(K &#8906; S<sub>k</sub>) &#8674; P<sup>r</sup></span> built in the paper, whose fibers have higher dimension.</p>
+
+<section id="problem" class="wrap read">
+  <h2>From cycles to characters</h2>
+  <div class="cols">
+    <div class="prose">
+      <p>Take the smooth hypersurface</p>
+      <div class="tx tx-d" data-tex="X_d^{2k}:\quad x_0^d + x_1^d + \cdots + x_{2k+1}^d = 0 \;\subset\; \mathbb{P}^{2k+1}.">X<sub>d</sub><sup>2k</sup> : x<sub>0</sub><sup>d</sup> + x<sub>1</sub><sup>d</sup> + &#8943; + x<sub>2k+1</sub><sup>d</sup> = 0 &#8834; P<sup>2k+1</sup>.</div>
+      <p>The Hodge Conjecture predicts that every rational class of type (<i>k</i>, <i>k</i>) in its middle cohomology is built from algebraic subvarieties. A Fermat variety carries a large symmetry group, since any coordinate may be multiplied by a <i>d</i>-th root of unity. The group splits the cohomology into one-dimensional pieces, each labelled by a tuple of residues modulo <i>d</i>.</p>
+      <p>A tuple is a Hodge class exactly when it stays balanced around one half after multiplication by every unit mod <i>d</i>. Shioda (1979) and Aoki (1987, 2002) showed that most balanced tuples are already accounted for. What remains is a finite group of exponent two with an explicit basis. The conjecture for all Fermat varieties of degree <i>d</i> reduces to representing each basis element <i>q</i> | <i>d</i> by an algebraic cycle at some multiple of <i>q</i>.</p>
+    </div>
+    <dl class="defs">
+      <div><dt><span class="tx" data-tex="B_d">B<sub>d</sub></span></dt><dd>The Hodge lattice: integral characters on the residues mod <i>d</i> that balance under every unit.</dd></div>
+      <div><dt><span class="tx" data-tex="D_d">D<sub>d</sub></span></dt><dd>Decomposable classes: a residue paired with its negative, <span class="tx" data-tex="[a]+[-a]">[a] + [&minus;a]</span>.</dd></div>
+      <div><dt><span class="tx" data-tex="K_d">K<sub>d</sub></span></dt><dd>Kubert relations: the corners of a regular <i>ℓ</i>-gon, traded for the single point <i>ℓb</i>.</dd></div>
+      <div><dt><span class="tx" data-tex="Q">Q</span></dt><dd>Aoki’s generators: products of an even number, two or more, of distinct elements of {4} ∪ {odd primes}. They index a basis of <span class="tx" data-tex="B_d/(K_d+D_d)">B<sub>d</sub>/(K<sub>d</sub>&nbsp;+&nbsp;D<sub>d</sub>)</span>.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="landscape" class="wrap">
+  <div class="intro">
+    <h2>The 83 generators of degree at most 330</h2>
+    <p>The conjecture is known for all Fermat varieties of degree <i>d</i> &lt; 65 (<cite>arXiv:2609.27301v2</cite>). Exact Smith normal form of the relation lattice determines what that implies for every degree up to 330. Select any degree to see its factorization, its core and its status.</p>
+  </div>
+  <div class="scrolly">
+    <figure class="plate atlas" id="atlas">
+      <div class="ctl" role="group" aria-label="Filter the atlas">
+        <button type="button" data-filter="all" aria-pressed="true">All degrees</button>
+        <button type="button" data-filter="closed" aria-pressed="false">Auto-closed from <i>d</i> &lt; 65 (217)</button>
+        <button type="button" data-filter="open" aria-pressed="false">Open two-prime frontier</button>
+        <button type="button" data-filter="three" aria-pressed="false">Three-prime, canceled (0 in <i>Q</i>)</button>
+        <button type="button" data-filter="q420" aria-pressed="false"><i>q</i> = 420</button>
+      </div>
+      <canvas id="cv-atlas" tabindex="0" role="img" aria-label="Mosaic of degrees 1 to 330, coloured by closure status, with degree 420 set apart. Arrow keys move the selection."></canvas>
+      <ul class="key">
+        <li><i class="k k-closed"></i>closed from <i>d</i> &lt; 65</li>
+        <li><i class="k k-gen"></i>open generator</li>
+        <li><i class="k k-inh"></i>open through a divisor</li>
+        <li><i class="k k-gold"></i>first four-prime generator</li>
+      </ul>
+      <div class="lower">
+        <div class="inspect">
+          <label class="pick">Degree <input type="number" id="deg" min="1" max="420" value="105" inputmode="numeric"></label>
+          <div id="deg-out" aria-live="polite"></div>
+        </div>
+        <canvas id="cv-cubes" role="img" aria-label="Two subset lattices side by side: the lattice of the selected degree and the four-element lattice of 420. Only subsets of even size contribute generators."></canvas>
+      </div>
+      <figcaption class="caption"><b>Plate II.</b> The Aoki landscape for <i>d</i> ≤ 330, with 420 at its true position in the same grid. Points mark degrees outside the survey. Below, the subset lattice of the chosen degree beside that of 420. Certificates: <code>cert_aoki_auto_closure_201_to_330_and_zero_3prime_elements_in_Q</code>, <code>cert_sinnott_aoki_even_subset_rank_identity_all_s</code>.</figcaption>
+    </figure>
+    <div class="steps">
+      <section class="step" data-act="filter:all;deg:180">
+        <h3>The core of a degree</h3>
+        <p>Strip the repeated prime factors from <i>d</i>, and keep a single 4 if 4 divides <i>d</i>. What remains is the core. Degree 180 = 4·9·5 has core 60, and its Hodge classes are exactly those of 60, lifted.</p>
+        <p><button type="button" class="ref" data-go="filter:all;deg:180">Inspect 180</button></p>
+      </section>
+      <section class="step" data-act="filter:closed;deg:100">
+        <h3>217 degrees follow from <i>d</i> &lt; 65</h3>
+        <p>If every generator dividing <i>d</i> lies below 65, the conjecture for <i>d</i> follows from the known cases. That covers 94 of the first 105 degrees, 124 of 150, 155 of 200, and 217 of 330.</p>
+        <p><button type="button" class="ref" data-go="filter:closed;deg:100">Inspect 100</button></p>
+      </section>
+      <section class="step" data-act="filter:open;deg:77">
+        <h3>The open degrees come from pairs</h3>
+        <p>Seventy generators between 65 and 330 remain open, and each one is a product of exactly two elements of {4, odd primes}. Another 43 degrees are open only because one of the seventy divides them.</p>
+        <p><button type="button" class="ref" data-go="filter:open;deg:77">Inspect 77</button> <button type="button" class="ref" data-go="filter:open;deg:130">Inspect 130</button></p>
+      </section>
+      <section class="step" data-act="filter:three;deg:105">
+        <h3>No generator has three primes</h3>
+        <p>For a core with <i>s</i> elements, the group of leftover classes has rank</p>
+        <div class="tx tx-d" data-tex="\sum_{\substack{2\le k\le s\\ 2\mid k}}\binom{s}{k} \;=\; 2^{s-1}-1.">&Sigma;<sub>k even, 2&le;k&le;s</sub> C(s,&nbsp;k) = 2<sup>s&minus;1</sup> &minus; 1.</div>
+        <p>For <i>s</i> = 3 the rank is 3, and the three pairs account for all of it. The triple is an odd subset and contributes nothing, in any degree. A degree with three primes may still be open, but only through one of its pairs: 195 is open because 65 divides it.</p>
+        <p><button type="button" class="ref" data-go="filter:three;deg:105">Inspect 105</button> <button type="button" class="ref" data-go="filter:three;deg:195">Inspect 195</button></p>
+      </section>
+      <section class="step" data-act="filter:q420;deg:420">
+        <h3>420 is a generator</h3>
+        <p>The pairs inside 420 = 4·3·5·7 are 12, 15, 20, 21, 28 and 35, all below 65. The rank is seven and the pairs supply six classes. The seventh is new.</p>
+        <p>It is represented by a character <i>w</i> of length fifteen. A parity count over the residues with gcd(<i>a</i>, 420) = 28 vanishes on everything inherited from smaller degrees, and equals 1 on <i>w</i>. So 420 belongs to <i>Q</i>, the first member with more than two prime factors. The certificate proves that the class exists. Whether it is algebraic is open.</p>
+        <p><button type="button" class="ref" data-go="filter:q420;deg:420">Inspect 420</button></p>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section id="torsion" class="field field-draft">
+  <div class="wrap">
+    <div class="intro">
+      <h2>The quotient has exponent two</h2>
+      <p>Let <i>w</i> be a balanced character that is not a combination of negation pairs and Kubert relations. Then 2<i>w</i> is such a combination. <span class="tx" data-tex="2B_m \subseteq K_m + D_m">2B<sub>m</sub> &#8838; K<sub>m</sub> + D<sub>m</sub></span> holds for every <i>m</i> ≥ 1. The proof uses the non-vanishing of <i>B</i><sub>1,χ</sub> for odd characters and Kubert’s free basis of the universal distribution. Plate III exhibits the relation explicitly for five moduli.</p>
+    </div>
+    <div class="pair">
+      <figure class="plate">
+        <div class="ctl" role="group" aria-label="Modulus" id="mods">
+          <span class="ctl-name"><i>m</i> =</span>
+          <button type="button" data-m="12" aria-pressed="true">12</button>
+          <button type="button" data-m="15" aria-pressed="false">15</button>
+          <button type="button" data-m="20" aria-pressed="false">20</button>
+          <button type="button" data-m="24" aria-pressed="false">24</button>
+          <button type="button" data-m="30" aria-pressed="false">30</button>
+        </div>
+        <canvas id="cv-circle" role="img" aria-label="Residues modulo m on the unit circle, with a balance beam below. Multiplying by a unit moves the residues; the beam returns to level. Cancelling twice the class removes polygons and chords until nothing is left."></canvas>
+        <div class="ctl" role="group" aria-label="Multiply by a unit" id="units"></div>
+        <div class="ctl">
+          <button type="button" class="solid" id="cancel"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Cancel 2[<i>w</i>]</button>
+          <button type="button" id="step">One relation</button>
+          <button type="button" id="reset">Start over</button>
+        </div>
+        <p class="say" id="circle-out" aria-live="polite"></p>
+        <figcaption class="caption"><b>Plate III, left.</b> A class <i>w</i> in <span class="tx" data-tex="B_m">B<sub>m</sub></span>, with residue <i>a</i> drawn at angle 2π<i>a</i>/<i>m</i>, so negation is reflection in the horizontal axis. Ochre rings mark the multiples of <i>M</i>, where <i>m</i> = <i>Mp</i>. Every relation meets them an even number of times and <i>w</i> meets them once, so [<i>w</i>] is non-zero while 2[<i>w</i>] may vanish.</figcaption>
+      </figure>
+      <figure class="plate">
+        <div class="ctl" role="group" aria-label="Tower">
+          <button type="button" class="solid" id="collapse"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Collapse tower</span></button>
+          <button type="button" id="q76" aria-pressed="false"><i>q</i> = 76: 10-fold to 4-fold</button>
+        </div>
+        <canvas id="cv-tower" role="img" aria-label="A tower of circles, one for each prime-power lift, standing on the circle of the core. Collapsing the tower drops every level onto the base."></canvas>
+        <p class="say" id="tower-out" aria-live="polite"></p>
+        <figcaption class="caption"><b>Plate III, right.</b> Prime-power lifts stacked over their core. A lift keeps its angle on the circle, so lifted residues run straight up the threads. Certificates: <code>cert_prime_power_tower_collapse_all_p_and_2</code>, <code>cert_xi76_T2_zero_mmp_conic_bundle_and_T1_farkas_10_to_4_drop</code>.</figcaption>
+      </figure>
+    </div>
+    <div class="cols after">
+      <div class="prose">
+        <h3>Collapse of prime-power towers</h3>
+        <p>Raising a degree by a further power of a prime it already contains introduces no new class. Modulo Kubert relations and negation pairs, each level of the tower reduces to a lift from the level beneath, until only the core remains. For every <i>d</i> ≥ 1,</p>
+        <div class="tx tx-d" data-tex="B_d = (K_d + D_d) + \operatorname{lift}_{\operatorname{core}(d)\to d}\bigl(B_{\operatorname{core}(d)}\bigr).">B<sub>d</sub> = (K<sub>d</sub> + D<sub>d</sub>) + lift(B<sub>core(d)</sub>).</div>
+        <p>In particular the quotient is trivial when <i>d</i> is a prime power or twice an odd prime power.</p>
+      </div>
+      <div class="prose">
+        <h3>The case <i>q</i> = 76</h3>
+        <p>The generator of 76 = 4·19 has a representative of length twelve, hence a class on a 10-fold. Splitting it into one surface and two threefolds joined along the broken pair (63, 13) reduces it to a 4-fold, <i>S</i> × (<i>C</i><sub>1</sub> × <i>C</i><sub>2</sub>). Both threefolds are uniruled, one through an explicit conic bundle and one through an exact rational inequality, 20/19 &gt; 1.</p>
+        <p>The class on this 4-fold is not known to be algebraic. <a href="#obstructions">Plate V</a> records the obstructions.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="asymptotic" class="wrap theorem">
+  <h2>Finiteness in each dimension</h2>
+  <div class="cols">
+    <div class="prose">
+      <p>Conjecture 4.1 of <cite>arXiv:2609.27301v2</cite> predicts that the least length of a non-trivial class tends to infinity with <i>d</i>. As stated it is false: for <i>d</i> = 12<i>k</i> the generator of 12 lifts to a class of length three, <span class="tx" data-tex="[k]+[8k]+[9k]">[k] + [8k] + [9k]</span>.</p>
+      <p>Restricted to primitive generators <i>q</i> ∈ <i>Q</i> the statement holds, uniformly over all lifts <i>m</i> ≥ 1. If <i>p</i> is an odd prime with <i>p</i> ∤ <i>M</i> and e ≥ 1, then every class of degree <span class="tx" data-tex="Mp^e">Mp<sup>e</sup></span> that is not a lift from <i>M</i> satisfies a bound linear in <i>p</i>.</p>
+    </div>
+    <div class="statement">
+      <div class="tx tx-d" data-tex="6\,\lVert w\rVert_1 \;\ge\; p-1">6 &#8214;w&#8214;<sub>1</sub> &ge; p &minus; 1</div>
+      <p>for every <span class="tx" data-tex="w\in B_{Mp^e}">w &isin; B<sub>Mp<sup>e</sup></sub></span> outside <span class="tx" data-tex="K+D+\operatorname{lift}(B_M)">K + D + lift(B<sub>M</sub>)</span>.</p>
+      <p>A class on a variety of fixed dimension has bounded length, so <i>p</i> is bounded as well. In any fixed dimension the Hodge Conjecture for Fermat varieties therefore reduces to finitely many generators <i>q</i> ∈ <i>Q</i>.</p>
+      <p><code>cert_repaired_primitive_conjecture_4_1_unconditional</code></p>
+    </div>
+  </div>
+</section>
+
+<section id="reciprocity">
+  <div class="wrap intro">
+    <h2>An infinite family from quadratic reciprocity</h2>
+    <p>Let <i>r</i> and <i>p</i> be distinct primes congruent to 3 mod 4. By reciprocity exactly one of them is a square modulo the other; name them so that (<i>r</i>/<i>p</i>) = +1. The residues that are squares mod <i>r</i>, and squares or zero mod <i>p</i>, then form a non-trivial Hodge class of degree <i>q</i> = <i>rp</i>.</p>
+  </div>
+  <figure class="field field-verd">
+    <div class="wrap">
+      <div class="ctl" role="group" aria-label="Choose two primes">
+        <label class="pick">First prime <select id="pa"></select></label>
+        <label class="pick">Second prime <select id="pb"></select></label>
+        <button type="button" id="next-u">Another symmetry</button>
+      </div>
+      <div class="recip">
+        <canvas id="cv-tourney" role="img" aria-label="Eight primes congruent to 3 modulo 4 in a ring. An arrow runs from r to p when r is a square modulo p. Click an arrow to choose the pair."></canvas>
+        <canvas id="cv-grid" role="img" aria-label="Residues modulo r p arranged as a rectangle. The support of the class fills a block whose sides are (r-1)/2 and (p+1)/2."></canvas>
+        <canvas id="cv-cycles" role="img" aria-label="The permutation of the support by one symmetry, drawn as wheels. Every wheel has an odd number of places."></canvas>
+      </div>
+      <div class="recip-out" id="recip-out" aria-live="polite"></div>
+      <figcaption class="caption"><b>Plate IV.</b> Left, the reciprocity tournament: an arrow runs <i>r</i> → <i>p</i> when (<i>r</i>/<i>p</i>) = +1. Centre, residues mod <i>q</i> sorted into squares and non-squares, so the class fills one rectangle and its length is an area. Right, one element of the stabilizer turning the class; every cycle is odd, so every permutation is even. Certificate: <code>cert_universal_rp_even_sign_symmetric_master_all_primes_3mod4</code>.</figcaption>
+    </div>
+  </figure>
+  <div class="wrap cols after">
+    <div class="prose">
+      <h3>The sign of the stabilizer</h3>
+      <p>The construction divides the Fermat variety by a symmetric group <i>S</i><sub><i>k</i></sub> permuting its coordinates. If an element of the stabilizer acted by an odd permutation, the class would vanish in the quotient. The stabilizer here has order <span class="tx" data-tex="\tfrac{r-1}{2}\cdot\tfrac{p-1}{2}">(r&minus;1)/2 &middot; (p&minus;1)/2</span>, an odd number. A group of odd order has no non-trivial homomorphism to {±1}, so every element acts by an even permutation and the class survives.</p>
+    </div>
+    <div class="prose">
+      <h3>Coverage</h3>
+      <p>Every pair of distinct primes congruent to 3 mod 4 is covered, in one orientation or the other. Together with two further families, 4<i>p</i> for <i>p</i> ≡ 7 (mod 8) and 5<i>p</i> for <i>p</i> ≡ 11, 19 (mod 40), this gives quadric bundles for twelve open generators up to 200: 69, 77, 92, 93, 95, 124, 129, 133, 141, 161, 177 and 188.</p>
+      <p>The bundles carry the class. They do not by themselves prove it algebraic, and these degrees remain open.</p>
+    </div>
+  </div>
+</section>
+
+<section id="obstructions">
+  <div class="wrap intro">
+    <h2>Four certified obstructions</h2>
+    <p>Four natural approaches to the open degrees are excluded by theorem. Each diamond records the types (<i>p</i>, <i>q</i>) occurring in the middle cohomology of one candidate variety. The class of an algebraic cycle has central type (<i>k</i>, <i>k</i>); classes in the outer positions are transcendental and obstruct the construction.</p>
+  </div>
+  <div class="field field-night">
+    <div class="wrap scrolly scrolly-r">
+      <figure class="diamond">
+        <div class="ctl" role="group" aria-label="Choose a variety" id="tabs"></div>
+        <canvas id="cv-diamond" role="img" aria-label="Hodge diamond of the chosen variety with its middle row filled in."></canvas>
+        <div class="say" id="diamond-out" aria-live="polite"></div>
+        <figcaption class="caption"><b>Plate V.</b> Middle cohomology, recounted in your browser from the certified residue tuples. Outlined cells lie outside the middle row and are not tabulated.</figcaption>
+      </figure>
+      <div class="steps">
+        <section class="step" data-act="hodge:q69">
+          <h3>The fourfold length bound</h3>
+          <p>At degree 6<i>p</i>, for primes <i>p</i> ≥ 23 with <i>p</i> ≡ 5 (mod 6), any class carrying the generator of 3<i>p</i> has length at least 7, while a fourfold corresponds to six residues. Every fourfold conic bundle or uniruled fourfold join therefore leaves a non-zero transcendental part. This applies to 69 and 87.</p>
+          <p><button type="button" class="ref" data-go="hodge:q69">Show <i>q</i> = 69</button> <button type="button" class="ref" data-go="hodge:q87">Show <i>q</i> = 87</button></p>
+          <p><code>cert_fourfold_transcendentality_equiv_and_q69_q87_all_3p_closure_obstruction</code></p>
+        </section>
+        <section class="step" data-act="hodge:w76">
+          <h3>The Künneth obstruction</h3>
+          <p>Suppose a representative of minimal length is a join of two shorter ones. If either factor were a Hodge class it would be a relation, and so would the other, contradicting non-triviality. Hence neither factor is a Hodge class, and the class is not a product of divisor classes. The fourfold <i>W</i><sub>76</sub> has all 36 classes of type (2, 2), yet its factors share 20 pluricanonical characters at <i>m</i> = 2.</p>
+          <p><button type="button" class="ref" data-go="hodge:w76">Show <i>W</i><sub>76</sub></button></p>
+          <p><code>cert_universal_minimal_length_kunneth_transcendentality_barrier</code></p>
+        </section>
+        <section class="step" data-act="hodge:a4">
+          <h3>The coniveau obstruction</h3>
+          <p>Cubic fourfolds, Gushel–Mukai fourfolds and K3<sup>[2]</sup> fourfolds have <i>h</i><sup>3,1</sup> = 1. The conic bundle <i>A</i><sup>4</sup> for 76 has <i>h</i><sup>3,1</sup> = 5 and the conic bundle for 65 has <i>h</i><sup>3,1</sup> = 22, so neither is dominated by such a fourfold. In dimension six, <i>Z</i><sup>6</sup> for <i>q</i> = 68 has <i>h</i><sup>5,1</sup> = 11, which excludes smooth quadric-surface bundles over P<sup>4</sup>, quadric-threefold bundles over P<sup>3</sup>, and intersections of two or three quadrics.</p>
+          <p><button type="button" class="ref" data-go="hodge:a4">Show <i>A</i><sup>4</sup></button> <button type="button" class="ref" data-go="hodge:f65">Show <i>q</i> = 65</button> <button type="button" class="ref" data-go="hodge:z6">Show <i>Z</i><sup>6</sup></button></p>
+          <p><code>cert_q65_and_q68_non_conic_fourfold_sixfold_barriers_and_Sk_nogo</code></p>
+        </section>
+        <section class="step" data-act="hodge:w65">
+          <h3>The CM dimension obstruction</h3>
+          <p>For all eleven open generators below 100, every primitive curve factor has simple CM abelian dimension at least 9, against the bound 3 in the known cases. The theorems of Schoen (1988), Moonen–Zarhin (1999) and Ramon Marí (2008) therefore do not apply to any of them.</p>
+          <p><button type="button" class="ref" data-go="hodge:w65">Show the 65 half-join</button></p>
+          <p><code>cert_q76_q65_and_all11_open_CM_motive_schoen_moonen_zarhin_ramon_mari_barrier</code></p>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="scope" class="wrap read">
+  <h2>Scope of the results</h2>
+  <div class="cols">
+    <div class="prose">
+      <p>No open degree <i>d</i> ≥ 65 is claimed closed without proof. The degrees marked closed in Plate II follow from the theorem for <i>d</i> &lt; 65 together with Aoki’s structure theorem.</p>
+      <p>The seventy generators between 65 and 330 remain open. Some carry an explicit quadric bundle; for others the obstructions of Plate V exclude the standard constructions.</p>
+    </div>
+    <div class="prose">
+      <p>The arithmetic statements are formalized. All 65 certificates are checked by the Lean 4.36.0 kernel: 29,473 lines, 0 uses of <code>sorry</code>, 0 uses of <code>native_decide</code>, and no axioms beyond <code>propext</code>, <code>Classical.choice</code> and <code>Quot.sound</code>.</p>
+      <p>The passage from arithmetic to cycles rests on the published theorems of Shioda and Aoki, which the paper cites.</p>
+    </div>
+  </div>
+</section>
+
+<section id="ledger" class="wrap">
+  <div class="intro">
+    <h2>Index of certificates</h2>
+    <p>The 65 formal statements, arranged by subject. Names are those of the theorems in the <a href="https://github.com/TheLarkInn/fermat-hodge-d-ge-65-frontier/tree/main/lean">Lean source</a>.</p>
+  </div>
+  <div class="ledger">
+    <details>
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span class="t">Length bounds and the primitive conjecture</span><span class="n">12</span></summary>
+      <ul>
+        <li><code>cert_literal_conjecture_4_1_infinite_counterexample</code></li>
+        <li><code>cert_char_sum_length_lower_bound_master</code></li>
+        <li><code>cert_linear_lower_bound_q4p_all_primes_3mod4</code></li>
+        <li><code>cert_linear_lower_bound_q3p_all_primes_2mod3_and_lifted_6p_10p</code></li>
+        <li><code>cert_two_unit_sawtooth_exact_formula</code></li>
+        <li><code>cert_all_odd_lifts_linear_lower_bound_q4p</code></li>
+        <li><code>cert_all_non4div_lifts_linear_lower_bound_q3p</code></li>
+        <li><code>cert_two_adic_descent_and_all_2r_lifts_q4p</code></li>
+        <li><code>cert_four_unit_sawtooth_q3p_12p_all_primes</code></li>
+        <li><code>cert_universal_one_sixth_gap_BM</code></li>
+        <li><code>cert_all_lifts_linear_lower_bound_all_p_M_e</code></li>
+        <li><code>cert_repaired_primitive_conjecture_4_1_unconditional</code></li>
+      </ul>
+    </details>
+    <details>
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span class="t">Kubert distributions, exponent two and tower collapse</span><span class="n">5</span></summary>
+      <ul>
+        <li><code>cert_dirichlet_bernoulli_sum_ne_zero</code></li>
+        <li><code>cert_kubert_free_basis_and_aoki_exponent_two</code></li>
+        <li><code>cert_L0_exact_saturation_all_M_pe</code></li>
+        <li><code>cert_prime_power_tower_collapse_all_p_and_2</code></li>
+        <li><code>cert_all_prime_powers_2pe_core_reduction_and_unconditional_N_finiteness</code></li>
+      </ul>
+    </details>
+    <details>
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span class="t">Aoki’s generators and implied degrees</span><span class="n">7</span></summary>
+      <ul>
+        <li><code>cert_d_lt_100_all_11_open_shortest_hodge_representatives</code></li>
+        <li><code>cert_d76_100_complete_classification_and_join_counts</code></li>
+        <li><code>cert_aoki_auto_closure_106_to_150_complete_classification</code></li>
+        <li><code>cert_aoki_auto_closure_151_to_200_complete_classification</code></li>
+        <li><code>cert_aoki_auto_closure_201_to_330_and_zero_3prime_elements_in_Q</code></li>
+        <li><code>cert_q420_first_gt2prime_element_of_Aoki_Q_unconditional</code></li>
+        <li><code>cert_sinnott_aoki_even_subset_rank_identity_all_s</code></li>
+      </ul>
+    </details>
+    <details>
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span class="t">Quadric bundles and even signs</span><span class="n">10</span></summary>
+      <ul>
+        <li><code>cert_infinite_families_4p_5p_quadric_bundles_and_s5_obstruction</code></li>
+        <li><code>cert_xi95_Z95_exact_double_vanishing_hodge_and_discriminant</code></li>
+        <li><code>cert_infinite_family_T4p_sym_S_k_quadric_bundles_all_p_7mod8</code></li>
+        <li><code>cert_universal_odd_stabilizer_even_sign_p_7mod8_and_q92_S12_S11_quadric_bundles</code></li>
+        <li><code>cert_infinite_family_q5p_S_k_quadric_bundles_and_even_sign_all_p_11_19_mod40</code></li>
+        <li><code>cert_q124_S16_fourfold_quadric_bundle_and_q65_u65_double_farkas</code></li>
+        <li><code>cert_third_infinite_family_q3p_S_k_quadric_bundles_and_even_sign_all_p_11mod12</code></li>
+        <li><code>cert_three_infinite_Sk_families_cover_seven_open_degrees_in_65_to_200</code></li>
+        <li><code>cert_universal_rp_even_sign_symmetric_master_all_primes_3mod4</code></li>
+        <li><code>cert_all_pairs_primes_3mod4_covered_and_twelve_open_degrees_in_65_to_200</code></li>
+      </ul>
+    </details>
+    <details>
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span class="t">Rationality, conic bundles and dimension reduction</span><span class="n">17</span></summary>
+      <ul>
+        <li><code>cert_xi68_explicit_rationality_over_any_field</code></li>
+        <li><code>cert_xi68_6fold_farkas_kappa_minus_inf_and_C4_C8_galois_audit</code></li>
+        <li><code>cert_universal_unbroken_join_rationality_master</code></li>
+        <li><code>cert_xi65_and_xi69_explicit_rationality_blowup_hodge_and_FB_farkas</code></li>
+        <li><code>cert_xi69_FB_explicit_zero_mmp_conic_bundle_and_prym_discriminant</code></li>
+        <li><code>cert_xi69_FB_farkas_R_3_2_and_all6_unbroken_4plus6_h40_zero</code></li>
+        <li><code>cert_xi65_double_farkas_6plus6_fourfold_broken_join</code></li>
+        <li><code>cert_xi65_F2_explicit_zero_mmp_non_half_conic_bundle</code></li>
+        <li><code>cert_xi76_A4_explicit_zero_mmp_conic_bundle</code></li>
+        <li><code>cert_xi76_Y2_fivefold_explicit_zero_mmp_conic_bundle</code></li>
+        <li><code>cert_xi76_T2_zero_mmp_conic_bundle_and_T1_farkas_10_to_4_drop</code></li>
+        <li><code>cert_xi76_Y2_prym_threefold_product_isom_and_all9_unbroken_P2_obstruction</code></li>
+        <li><code>cert_xi87_F2_explicit_zero_mmp_non_half_conic_bundle_and_klein26_drop</code></li>
+        <li><code>cert_xi69_F1_non_half_conic_bundle_and_broken_join_invariants</code></li>
+        <li><code>cert_xi91_F2_strictly_indecomp_zero_mmp_conic_bundle_over_P3</code></li>
+        <li><code>cert_xi87_and_xi93_strictly_indecomp_fourfold_farkas_kappa_minus_inf</code></li>
+        <li>Strict indecomposability of the conic bundles for 65, 69, 76 and 91, and the decomposed pairs in the remaining models</li>
+      </ul>
+    </details>
+    <details>
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span class="t">Obstructions</span><span class="n">14</span></summary>
+      <ul>
+        <li><code>cert_xi68_C1_superelliptic_and_chebyshev_quotient</code></li>
+        <li><code>cert_xi68_W4_h40_nogo_K3_splitting_and_E8_weil_class</code></li>
+        <li><code>cert_xi95_total_2factor_le4fold_nogo_and_d_lt_100_counts</code></li>
+        <li><code>cert_xi68_chebyshev_primitivity_and_endomorphism_rigidity</code></li>
+        <li><code>cert_xi68_exhaustive_5plus5_nogo_and_universal_lift_invariance</code></li>
+        <li><code>cert_q92_C11_symmetry_and_d76_100_conic_obstructions</code></li>
+        <li><code>cert_xi68_W4_C2_C4_h40_obstruction_and_S8_eightfold_conic</code></li>
+        <li><code>cert_rational_surface_triviality_and_q76_all_lengths_nogo</code></li>
+        <li><code>cert_q68_d68_5plus5_and_q77_q85_q92_type1_obstruction_audit</code></li>
+        <li><code>cert_fourfold_transcendentality_equiv_and_q69_q87_all_3p_closure_obstruction</code></li>
+        <li><code>cert_q76_reduced_fourfold_W76_pure_22_Prym_C2_and_A4_domination_barrier</code></li>
+        <li><code>cert_q65_and_q68_non_conic_fourfold_sixfold_barriers_and_Sk_nogo</code></li>
+        <li><code>cert_universal_minimal_length_kunneth_transcendentality_barrier</code></li>
+        <li><code>cert_q76_q65_and_all11_open_CM_motive_schoen_moonen_zarhin_ramon_mari_barrier</code></li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<section id="verify" class="wrap">
+  <div class="cols">
+    <div class="prose">
+      <h2>Verification</h2>
+      <p>A SHA-256 manifest of the manuscript, figures and Lean sources was signed by FreeTSA under RFC 3161 on 27 December 2026 at 14:41:24 GMT. The token establishes the date of the manuscript. Correctness of the formal statements is established separately, by the Lean kernel.</p>
+      <dl class="seal">
+        <div><dt>Authority</dt><dd>FreeTSA (www.freetsa.org)</dd></div>
+        <div><dt>Serial</dt><dd><code>0x0B2DD772</code></dd></div>
+        <div><dt>Token</dt><dd><a href="https://github.com/TheLarkInn/fermat-hodge-d-ge-65-frontier/tree/main/timestamps">timestamps/MANIFEST_SHA256.tsr</a></dd></div>
+      </dl>
+      <p>This page and the PDF were prepared from the manuscript afterwards and are not part of the manifest.</p>
+    </div>
+    <div class="cmd">
+      <div class="cmd-head"><span>From the root of a clone</span><button type="button" id="copy" data-copy="cmds">Copy commands</button></div>
+<pre tabindex="0" id="cmds"><code>sha256sum -c SHA256SUMS.txt
+
+openssl ts -verify \
+  -in timestamps/MANIFEST_SHA256.tsr \
+  -data timestamps/MANIFEST_SHA256.txt \
+  -CAfile timestamps/cacert.pem \
+  -untrusted timestamps/tsa.crt
+
+bash verify_all.sh</code></pre>
+      <p class="note">The last command checks the sources for <code>sorry</code>, <code>native_decide</code> and additional axioms, then compiles all 13 modules when <code>lake</code> is available. Compilation requires Lean 4.36.0 with Mathlib.</p>
+    </div>
+  </div>
+</section>
+
+<section id="references" class="wrap">
+  <div class="cols">
+    <div class="prose">
+      <h2>References</h2>
+      <ol class="refs">
+        <li>N. Aoki, <cite>Some new algebraic cycles on Fermat varieties</cite>, J.&nbsp;Math. Soc. Japan 39 (1987), 385&ndash;396.</li>
+        <li>N. Aoki, <cite>Hodge cycles on CM abelian varieties of Fermat type</cite>, Arithmetic and Geometry (2002), 1&ndash;33.</li>
+        <li>D. S. Kubert, <cite>The universal ordinary distribution</cite>, Bull. Soc. Math. France 107 (1979), 179&ndash;202.</li>
+        <li>B. Moonen and Y. G. Zarhin, <cite>Hodge classes on abelian varieties of low dimension</cite>, Math. Ann. 315 (1999), 711&ndash;733.</li>
+        <li>J. J. Ramon Mar&iacute;, <cite>On the Hodge conjecture for products of certain surfaces</cite>, Collect. Math. 59 (2008), 1&ndash;26.</li>
+        <li>C. Schoen, <cite>Hodge classes on self-products of a variety with an automorphism</cite>, Compositio Math. 65 (1988), 3&ndash;32.</li>
+        <li>T. Shioda, <cite>The Hodge Conjecture for Fermat Varieties</cite>, Math. Ann. 245 (1979), 175&ndash;184.</li>
+        <li><cite>Hodge Conjecture for Fermat Varieties of Degree d&nbsp;&lt;&nbsp;65</cite>, arXiv:2609.27301v2 (2026).</li>
+      </ol>
+    </div>
+    <div class="cmd">
+      <div class="cmd-head"><span>Cite this work</span><button type="button" data-copy="bib">Copy BibTeX</button></div>
+<pre tabindex="0" id="bib"><code>@misc{larkin2026fermathodged65,
+  author = {Sean Larkin},
+  title  = {Fermat Hodge Conjecture ($d \ge 65$) Upper Bounds,
+            Repaired Primitive Conjecture 4.1', and Universal
+            $q = r \cdot p$ Even-Sign $S_k$ Quadric Bundles
+            (Lean 4.36.0 Formalization)},
+  year   = {2026},
+  month  = dec,
+  howpublished = {GitHub repository},
+  url    = {https://github.com/TheLarkInn/fermat-hodge-d-ge-65-frontier}
+}</code></pre>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="wrap foot">
+  <p>Sean Larkin, 2026. Released under CC0&nbsp;1.0.</p>
+  <p><a href="./paper.pdf">Paper</a> <a href="https://github.com/TheLarkInn/fermat-hodge-d-ge-65-frontier">Source</a> <a href="#top">Return to the beginning</a></p>
+</footer>
+</body>
+</html>

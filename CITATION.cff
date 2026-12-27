@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use these verified certificates, constructions, or manuscripts, please cite this repository."
+title: "Fermat Hodge Conjecture (d >= 65) Upper Bounds, Repaired Primitive Conjecture 4.1', and Universal q = r*p Even-Sign S_k Quadric Bundles (Lean 4.36.0)"
+type: software
+authors:
+  - family-names: "Larkin"
+    given-names: "Sean"
+    alias: "TheLarkInn"
+date-released: "2026-12-27"
+version: "1.0.0"
+repository-code: "https://github.com/TheLarkInn/fermat-hodge-d-ge-65-frontier"
+license: "CC0-1.0"
+abstract: "65 independently verified Lean 4.36.0 kernel certificates (29,473 lines, 0 sorry, 0 native_decide) covering all-lifts Repaired Primitive Conjecture 4.1', prime-power tower collapse, Sinnott-Aoki zero 3-prime parity, q = 420 in Q, Universal q = r*p Even-Sign Master Theorem, and certified closure obstructions through d <= 330."
+keywords:
+  - "Hodge Conjecture"
+  - "Fermat varieties"
+  - "Lean 4"
+  - "Aoki primitive characters"
+  - "algebraic geometry"
